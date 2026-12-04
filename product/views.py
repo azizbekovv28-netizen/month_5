@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from .models import Category, Product, Review
 from .serializers import CategorySerializer, ProductSerializer, ReviewSerializer
+from django.db import transaction
 
 #CATEGORY
 
@@ -14,11 +15,15 @@ def category_list_view(request):
         return Response(serializer.data)
     
     elif request.method == 'POST':
-        print(request.data)
-        name = request.data.get('name')
-        category = Category.objects.create (
-            name=name
-        )
+        serializer = CategorySerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST,
+                            data=serializer.errors)
+        name = serializer.validated_data.get('name')
+        with transaction.atomic():
+            category = Category.objects.create (
+                name=name
+            )
         return Response(status=status.HTTP_201_CREATED,
                         data=CategorySerializer(category).data)  
 
@@ -47,17 +52,21 @@ def product_list_view(request):
         serializer = ProductSerializer(products, many=True)
         return Response(serializer.data)
     elif request.method == 'POST':
-        title = request.data.get('title')
-        description = request.data.get('description')
-        price = request.data.get('price')
-        category_id = request.data.get('category_id')
-
-        product = Product.objects.create (
-            title=title, 
-            description=description, 
-            price=price, 
-            category_id=category_id
-        )
+        serializer = ProductSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST,
+                            data=serializer.errors)
+        title = serializer.validated_data.get('title')
+        description = serializer.validated_data.get('description')
+        price = serializer.validated_data.get('price')
+        category_id = serializer.validated_data.get('category_id')
+        with transaction.atomic():
+            product = Product.objects.create (
+                title=title, 
+                description=description, 
+                price=price, 
+                category_id=category_id
+            )
         return Response(status=status.HTTP_201_CREATED,
                         data=ProductSerializer(product).data)  
 
@@ -90,15 +99,19 @@ def review_list_view(request):
         serializer = ReviewSerializer(reviews, many=True)
         return Response(serializer.data)
     elif request.method == 'POST':
-        text = request.data.get('text')
-        stars = request.data.get('stars')
-        product_id = request.data.get('product_id')
-
-        review = Review.objects.create (
-            text=text, 
-            stars=stars, 
-            product_id=product_id
-        )
+        serializer = ReviewSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST,
+                            data=serializer.errors)
+        text = serializer.validated_data.get('text')
+        stars = serializer.validated_data.get('stars')
+        product_id = serializer.validated_data.get('product_id')
+        with transaction.atomic():
+            review = Review.objects.create (
+                text=text, 
+                stars=stars, 
+                product_id=product_id
+            )
         return Response(status=status.HTTP_201_CREATED,
                         data=ReviewSerializer(review).data)
 
